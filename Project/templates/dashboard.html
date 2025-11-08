@@ -1,0 +1,272 @@
+{% extends 'layout.html' %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="w-full max-w-6xl p-8 mx-auto bg-white/60 backdrop-blur-lg border border-slate-200/80 rounded-2xl shadow-2xl shadow-slate-200/60">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+            <h1 class="text-4xl font-extrabold tracking-tight bg-gradient-to-r from-slate-900 to-slate-600 bg-clip-text text-transparent">Welcome back,</h1>
+            <p class="text-lg text-slate-600">{{ user.email }}</p>
+        </div>
+        <a href="{{ url_for('logout') }}" class="px-5 py-2.5 text-sm font-semibold text-slate-700 bg-slate-100 rounded-lg hover:bg-red-500 hover:text-white shadow-sm hover:shadow-md transition-all duration-300 ease-in-out hover:-translate-y-0.5">Log out</a>
+    </div>
+    <div class="mt-6 mb-8 border-b border-slate-200 pb-6">
+        <p class="text-base text-slate-600">Your role is: <span class="ml-2 inline-block px-3 py-1 text-sm font-semibold capitalize bg-indigo-100 text-indigo-800 rounded-full">{{ user.role }}</span></p>
+    </div>
+
+    {% if user.role == 'parent' %}
+    <div class="grid grid-cols-1 gap-10 md:grid-cols-2">
+        <div class="p-6 bg-white border border-slate-200/80 rounded-xl shadow-lg transition-all duration-300 hover:shadow-xl hover:-translate-y-1">
+            <h2 class="text-2xl font-bold text-slate-800">Create Student Account</h2>
+            <form id="create-student-form" class="mt-6 space-y-4">
+                <div>
+                    <label for="student-email" class="block text-sm font-medium text-slate-700">Student's Email</label>
+                    <input id="student-email" type="email" required class="w-full px-4 py-2 mt-1 text-slate-800 bg-slate-50 border border-slate-300 rounded-lg shadow-sm transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                </div>
+                <div>
+                    <label for="student-password" class="block text-sm font-medium text-slate-700">Temporary Password</label>
+                    <input id="student-password" type="password" required class="w-full px-4 py-2 mt-1 text-slate-800 bg-slate-50 border border-slate-300 rounded-lg shadow-sm transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                </div>
+                <button type="submit" class="w-full px-4 py-3 font-semibold text-white bg-gradient-to-r from-indigo-600 to-blue-500 rounded-lg shadow-lg shadow-indigo-500/30 hover:from-indigo-700 hover:to-blue-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all duration-300 ease-in-out hover:-translate-y-1">Create Student</button>
+            </form>
+        </div>
+        <div class="p-6 bg-white border border-slate-200/80 rounded-xl shadow-lg">
+            <h2 class="text-2xl font-bold text-slate-800">Your Students</h2>
+            <ul class="mt-6 space-y-3">
+                {% if students %}
+                    {% for student in students %}
+                    <li class="p-4 bg-slate-50 border border-slate-200 rounded-lg text-slate-700 font-medium animate-fadeInUp" style="--animation-delay: {{ loop.index0 * 100 }}ms;">{{ student.email }}</li>
+                    {% endfor %}
+                {% else %}
+                    <li class="text-slate-500 text-center py-8">You haven't added any students yet.</li>
+                {% endif %}
+            </ul>
+        </div>
+    </div>
+    <div class="mt-12">
+        <h2 class="text-3xl font-bold text-slate-800">Student Progress</h2>
+        <div class="mt-6 space-y-4">
+            {% if assessments %}
+                {% for assessment in assessments %}
+                <div class="p-5 bg-white border border-slate-200/80 rounded-xl shadow-md transition-all duration-300 hover:shadow-lg hover:border-indigo-200 animate-fadeInUp" style="--animation-delay: {{ loop.index0 * 100 }}ms;">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                           <h3 class="font-bold text-lg text-slate-800">{{ assessment.chapterTitle }}</h3>
+                           <p class="text-sm text-slate-500">Completed by <span class="font-medium text-slate-700">{{ assessment.studentEmail }}</span> on {{ assessment.completedAt.strftime('%b %d, %Y') }}</p>
+                        </div>
+                        <span class="px-4 py-1.5 text-sm font-semibold text-white bg-gradient-to-r from-sky-500 to-indigo-500 rounded-full shadow-md">{{ assessment.score }} / {{ assessment.totalQuestions }}</span>
+                    </div>
+                    <p class="mt-4 pt-4 border-t border-slate-200 text-slate-600"><span class="font-semibold text-slate-800">AI Feedback:</span> {{ assessment.aiFeedback }}</p>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="p-10 text-center border-2 border-dashed border-slate-300 rounded-xl">
+                    <p class="text-slate-500">No assessments have been completed by your students yet.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    {% else %}
+    <div>
+        <!-- Assessment Form -->
+        <div class="mb-12">
+            <h2 class="text-3xl font-bold text-slate-800">Start a New Chapter</h2>
+            <form id="assessment-form" class="p-6 mt-4 space-y-6 bg-white/80 border border-slate-200/80 rounded-xl shadow-lg">
+                <div>
+                    <label for="api-key" class="block text-sm font-medium text-slate-700">Your Gemini API Key</label>
+                    <input id="api-key" type="password" placeholder="Enter your secret key here..." required class="w-full px-4 py-2 mt-1 text-slate-800 bg-slate-50 border border-slate-300 rounded-lg shadow-sm transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                    <p class="mt-1.5 text-xs text-slate-500">Your key is sent securely and is never stored on our servers.</p>
+                </div>
+                <div>
+                    <label for="chapter-text" class="block text-sm font-medium text-slate-700">Paste Your Chapter Text</label>
+                    <textarea id="chapter-text" rows="10" placeholder="Paste the full text of the chapter you have studied here..." required class="w-full px-4 py-2 mt-1 text-slate-800 bg-slate-50 border border-slate-300 rounded-lg shadow-sm transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"></textarea>
+                </div>
+                <button type="submit" class="w-full px-4 py-3 font-semibold text-white bg-gradient-to-r from-indigo-600 to-blue-500 rounded-lg shadow-lg shadow-indigo-500/30 hover:from-indigo-700 hover:to-blue-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all duration-300 ease-in-out hover:-translate-y-1 disabled:from-slate-400 disabled:to-slate-500 disabled:shadow-none disabled:translate-y-0 flex items-center justify-center">
+                    <span id="button-text">Generate Assessment</span>
+                    <span id="loading-spinner" class="hidden">Generating...</span>
+                </button>
+            </form>
+        </div>
+        
+        <div id="assessment-container" class="mt-8"></div>
+
+        <div class="mt-12">
+            <h2 class="text-3xl font-bold text-slate-800">Completed Chapters</h2>
+            <div id="completed-chapters-list" class="mt-6 space-y-4">
+                {% if assessments %}
+                    {% for assessment in assessments %}
+                    <div class="p-5 bg-white border border-slate-200/80 rounded-xl shadow-md transition-all duration-300 hover:shadow-lg hover:border-indigo-200 animate-fadeInUp" style="--animation-delay: {{ loop.index0 * 100 }}ms;">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                             <h3 class="font-bold text-lg text-slate-800">{{ assessment.chapterTitle }}</h3>
+                             <span class="px-4 py-1.5 text-sm font-semibold text-white bg-gradient-to-r from-sky-500 to-indigo-500 rounded-full shadow-md">{{ assessment.score }} / {{ assessment.totalQuestions }}</span>
+                        </div>
+                        <p class="text-sm text-slate-500 mt-1">Completed on {{ assessment.completedAt.strftime('%B %d, %Y') }}</p>
+                        <p class="mt-4 pt-4 border-t border-slate-200 text-slate-600"><span class="font-semibold text-slate-800">AI Feedback:</span> {{ assessment.aiFeedback }}</p>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="p-10 text-center border-2 border-dashed border-slate-300 rounded-xl">
+                        <p class="text-slate-500">You haven't completed any chapters yet. Use the form above to start!</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+{% if user.role == 'parent' %}
+<script>
+    document.getElementById('create-student-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const email = document.getElementById('student-email').value;
+        const password = document.getElementById('student-password').value;
+
+        const response = await fetch('/api/create_student', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password })
+        });
+
+        if (response.ok) {
+            alert('Student created successfully!');
+            window.location.reload();
+        } else {
+            const data = await response.json();
+            alert('Failed to create student: ' + data.error);
+        }
+    });
+</script>
+{% elif user.role == 'student' %}
+<script>
+    const assessmentForm = document.getElementById('assessment-form');
+    const assessmentContainer = document.getElementById('assessment-container');
+    const submitButton = assessmentForm.querySelector('button[type="submit"]');
+    const buttonText = document.getElementById('button-text');
+    const loadingSpinner = document.getElementById('loading-spinner');
+
+    assessmentForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const apiKey = document.getElementById('api-key').value;
+        const chapterText = document.getElementById('chapter-text').value;
+
+        submitButton.disabled = true;
+        buttonText.classList.add('hidden');
+        loadingSpinner.classList.remove('hidden');
+        assessmentContainer.innerHTML = `<div class="text-center text-slate-500 py-10"><svg class="animate-spin h-8 w-8 text-indigo-500 mx-auto mb-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg><p>AI is generating your questions, please wait...</p></div>`;
+
+        try {
+            const response = await fetch('/api/generate_assessment', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ apiKey, chapterText })
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.error || 'Failed to generate assessment.');
+            }
+
+            const data = await response.json();
+            displayAssessment(data);
+
+        } catch (error) {
+            assessmentContainer.innerHTML = `<p class="text-center text-red-600 font-semibold py-10">Error: ${error.message}</p>`;
+        } finally {
+            submitButton.disabled = false;
+            buttonText.classList.remove('hidden');
+            loadingSpinner.classList.add('hidden');
+        }
+    });
+
+    assessmentContainer.addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        if (e.target.id === 'submit-assessment-form') {
+            const formData = new FormData(e.target);
+            const answers = {};
+            for (let [key, value] of formData.entries()) {
+                answers[key] = value;
+            }
+            const apiKey = document.getElementById('api-key').value;
+
+            assessmentContainer.innerHTML = `<div class="text-center text-slate-500 py-10"><svg class="animate-spin h-8 w-8 text-indigo-500 mx-auto mb-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg><p>Submitting and evaluating your answers, please wait...</p></div>`;
+
+            try {
+                const response = await fetch('/api/submit_assessment', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ answers, apiKey })
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || 'Failed to submit assessment.');
+                }
+
+                const resultData = await response.json();
+                
+                let resultHtml = `
+                    <div class="p-8 text-center bg-green-50 border-2 border-green-200 rounded-xl shadow-lg animate-fadeInUp">
+                        <h2 class="text-3xl font-bold text-green-800">Assessment Complete!</h2>
+                        <p class="mt-2 text-6xl font-extrabold text-green-600">${resultData.score} <span class="text-3xl font-medium text-green-500">/ ${resultData.totalQuestions}</span></p>
+                        <div class="mt-6 text-left p-4 bg-white rounded-lg border">
+                            <h3 class="font-semibold text-slate-800">AI Feedback:</h3>
+                            <p class="text-slate-600 mt-1">${resultData.aiFeedback}</p>
+                        </div>
+                        <p class="mt-6 text-sm text-slate-500">This page will reload in 5 seconds to update your history.</p>
+                    </div>`;
+                assessmentContainer.innerHTML = resultHtml;
+                
+                setTimeout(() => {
+                    window.location.reload();
+                }, 5000);
+
+            } catch (error) {
+                assessmentContainer.innerHTML = `<p class="text-center text-red-600 font-semibold py-10">Error: ${error.message}</p>`;
+            }
+        }
+    });
+
+    function displayAssessment(data) {
+        let html = '<form id="submit-assessment-form" class="space-y-8">';
+
+        if (data.quiz && data.quiz.length > 0) {
+            html += '<div class="animate-fadeInUp" style="--animation-delay: 100ms;"><h3 class="mb-4 text-xl font-bold text-slate-800">Part 1: Multiple Choice</h3>';
+            data.quiz.forEach((q, index) => {
+                html += `<div class="p-5 mb-4 bg-white border border-slate-200 rounded-lg shadow-sm"><p class="font-semibold text-slate-800">${index + 1}. ${q.question}</p><div class="mt-3 space-y-2">`;
+                q.options.forEach(option => {
+                    html += `<label class="flex items-center p-3 rounded-md hover:bg-slate-50 cursor-pointer transition-colors"><input type="radio" name="quiz-${index}" value="${option}" required class="w-4 h-4 mr-3 text-indigo-600 border-slate-300 focus:ring-indigo-500"><span class="text-slate-700">${option}</span></label>`;
+                });
+                html += '</div></div>';
+            });
+            html += '</div>';
+        }
+
+        if (data.qa && data.qa.length > 0) {
+            html += '<div class="animate-fadeInUp" style="--animation-delay: 200ms;"><h3 class="mb-4 text-xl font-bold text-slate-800">Part 2: Short Answers</h3>';
+            data.qa.forEach((q, index) => {
+                html += `<div class="p-5 mb-4 bg-white border border-slate-200 rounded-lg shadow-sm"><label for="qa-${index}" class="font-semibold text-slate-800">${index + 1}. ${q.question}</label><textarea id="qa-${index}" name="qa-${index}" rows="3" required class="w-full px-4 py-2 mt-2 text-slate-800 bg-slate-50 border border-slate-300 rounded-lg shadow-sm transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"></textarea></div>`;
+            });
+            html += '</div>';
+        }
+
+        if (data.one_word && data.one_word.length > 0) {
+            html += '<div class="animate-fadeInUp" style="--animation-delay: 300ms;"><h3 class="mb-4 text-xl font-bold text-slate-800">Part 3: One-Word Answers</h3>';
+            data.one_word.forEach((q, index) => {
+                html += `<div class="p-5 mb-4 bg-white border border-slate-200 rounded-lg shadow-sm"><label for="one-word-${index}" class="font-semibold text-slate-800">${index + 1}. ${q.question}</label><input id="one-word-${index}" name="one-word-${index}" type="text" required class="w-full px-4 py-2 mt-2 text-slate-800 bg-slate-50 border border-slate-300 rounded-lg shadow-sm transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"></div>`;
+            });
+            html += '</div>';
+        }
+        
+        html += '<button type="submit" class="w-full px-4 py-3 mt-6 font-semibold text-white bg-gradient-to-r from-green-500 to-teal-500 rounded-lg shadow-lg shadow-green-500/30 hover:from-green-600 hover:to-teal-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition-all duration-300 ease-in-out hover:-translate-y-1">Submit Assessment</button>';
+        html += '</form>';
+        
+        assessmentContainer.innerHTML = html;
+    }
+</script>
+{% endif %}
+{% endblock %}
